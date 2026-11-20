@@ -13,10 +13,10 @@ MOOD_REPLIES = {
 }
 
 DEFAULT_REPLIES = [
-    "Стежка кличе далі. Тримай ліхтар вище — тіні люблять ховатися під ногами.",
-    "Вітер з гір шепоче старі імена. Слухай уважно, мандрівнику, і не збивайся зі шляху.",
-    "За цим поворотом карта мовчить. Довірся інстинкту: правильна дорога завжди трохи страшніша.",
-    "Я чую тебе. Багаття ще тепле, а пригода тільки розплющує очі.",
+    "{name}, стежка кличе далі. Тримай ліхтар вище — тіні люблять ховатися під ногами.",
+    "{name}, вітер з гір шепоче старі імена. Слухай уважно і не збивайся зі шляху.",
+    "{name}, за цим поворотом карта мовчить. Довірся інстинкту: правильна дорога завжди трохи страшніша.",
+    "{name}, я чую тебе. Багаття ще тепле, а пригода тільки розплющує очі.",
 ]
 
 @bot.message_handler(func=lambda message: True)
@@ -32,7 +32,10 @@ def handle_any_message(message):
             break
 
     if reply is None:
-        reply = random.choice(DEFAULT_REPLIES)
+        name = "мандрівнику"
+        if message.from_user and message.from_user.first_name:
+            name = message.from_user.first_name
+        reply = random.choice(DEFAULT_REPLIES).format(name=name)
 
     print(f"Повідомлення від {message.chat.id}: {reply}")
     bot.send_message(message.chat.id, reply)
