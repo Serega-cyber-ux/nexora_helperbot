@@ -1,0 +1,966 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+    <meta name="theme-color" content="#080808">
+    <meta name="description" content="LEVEL UP — твоя персональна система саморозвитку.">
+
+    <title>LEVEL UP — Personal Progress</title>
+
+    <!-- Підключення шрифту -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
+
+    <!-- Основні стилі -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Telegram Web Apps SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+
+<body>
+
+    <div class="app-container">
+
+        <!-- =====================================
+             HEADER
+        ====================================== -->
+
+        <header class="header">
+
+            <a href="#" class="logo" data-page="home">
+                
+                <img
+                    src="images/logo.png"
+                    alt="LEVEL UP"
+                    class="logo-image"
+                >
+
+                <div class="logo-text">
+                    <span class="logo-title">
+                        LEVEL <span>UP</span>
+                    </span>
+
+                    <span class="logo-subtitle">
+                        YOUR PERSONAL PROGRESS
+                    </span>
+                </div>
+
+            </a>
+
+            <div class="header-actions">
+
+                <div class="streak-indicator">
+                    <span class="streak-icon">🔥</span>
+                    <span id="headerStreak">0</span>
+                    <span class="streak-label">днів</span>
+                </div>
+
+                <button
+                    class="icon-button"
+                    id="settingsButton"
+                    aria-label="Налаштування"
+                >
+                    ⚙
+                </button>
+
+            </div>
+
+        </header>
+
+
+        <!-- =====================================
+             MAIN CONTENT
+        ====================================== -->
+
+        <main class="main-content">
+
+
+            <!-- =================================
+                 HOME PAGE
+            ================================== -->
+
+            <section class="page active" id="page-home">
+
+                <div class="welcome-section">
+
+                    <div>
+                        <p class="eyebrow">
+                            YOUR JOURNEY STARTS HERE
+                        </p>
+
+                        <h1>
+                            Привіт,
+                            <span id="welcomeName">Гравець</span><span class="accent">.</span>
+                        </h1>
+                    </div>
+
+                    <span class="online-indicator">
+                        ONLINE
+                    </span>
+
+                </div>
+
+
+                <!-- Картка профілю -->
+
+                <article class="profile-hero">
+
+                    <div class="profile-main">
+
+                        <img
+                            src="images/avatar.png"
+                            alt="Аватар користувача"
+                            class="avatar"
+                            id="homeAvatar"
+                        >
+
+                        <div class="profile-info">
+
+                            <p class="eyebrow">
+                                CURRENT PLAYER
+                            </p>
+
+                            <h2 id="homePlayerName">
+                                Гравець
+                            </h2>
+
+                            <p class="muted-text">
+                                Кожен день — новий рівень
+                            </p>
+
+                        </div>
+
+                        <div class="level-badge">
+
+                            <span>LEVEL</span>
+
+                            <strong id="homeLevel">
+                                1
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="xp-information">
+
+                        <span>EXPERIENCE POINTS</span>
+
+                        <strong>
+                            <span id="homeXP">0</span> XP
+                        </strong>
+
+                    </div>
+
+
+                    <div class="progress-bar">
+                        <div
+                            class="progress-fill"
+                            id="levelProgress"
+                        ></div>
+                    </div>
+
+
+                    <div class="progress-information">
+
+                        <span id="levelProgressText">
+                            0 / 100 XP
+                        </span>
+
+                        <span id="levelProgressPercent">
+                            0%
+                        </span>
+
+                    </div>
+
+                </article>
+
+
+                <!-- Щоденний прогрес -->
+
+                <section class="content-section">
+
+                    <div class="section-heading">
+
+                        <div>
+                            <p class="eyebrow">DAILY OVERVIEW</p>
+                            <h2>Щоденний прогрес</h2>
+                        </div>
+
+                        <span class="date-label" id="todayDate">
+                            Сьогодні
+                        </span>
+
+                    </div>
+
+
+                    <article class="daily-progress-card">
+
+                        <div class="daily-progress-info">
+
+                            <p class="muted-text">
+                                Твій прогрес сьогодні
+                            </p>
+
+                            <h3>
+                                <span id="todayCompleted">0</span>
+
+                                <span class="muted-text">
+                                    / <span id="todayTotal">0</span>
+                                </span>
+                            </h3>
+
+                            <p class="muted-text" id="dailyMessage">
+                                Час зробити перший крок.
+                            </p>
+
+                        </div>
+
+
+                        <div class="progress-circle" id="dailyProgressCircle">
+
+                            <div class="circle-content">
+
+                                <strong id="dailyProgressPercent">
+                                    0%
+                                </strong>
+
+                                <span>DONE</span>
+
+                            </div>
+
+                        </div>
+
+                    </article>
+
+                </section>
+
+
+                <!-- Швидка статистика -->
+
+                <section class="content-section">
+
+                    <div class="section-heading">
+
+                        <div>
+                            <p class="eyebrow">YOUR NUMBERS</p>
+                            <h2>Статистика</h2>
+                        </div>
+
+                    </div>
+
+
+                    <div class="quick-stats">
+
+                        <article class="stat-card">
+
+                            <span class="stat-icon">✦</span>
+
+                            <strong id="totalXP">
+                                0
+                            </strong>
+
+                            <span>Загальний XP</span>
+
+                        </article>
+
+
+                        <article class="stat-card">
+
+                            <span class="stat-icon">✓</span>
+
+                            <strong id="completedTasks">
+                                0
+                            </strong>
+
+                            <span>Виконано завдань</span>
+
+                        </article>
+
+
+                        <article class="stat-card">
+
+                            <span class="stat-icon">🔥</span>
+
+                            <strong id="currentStreak">
+                                0
+                            </strong>
+
+                            <span>Серія днів</span>
+
+                        </article>
+
+                    </div>
+
+                </section>
+
+
+                <!-- Останні завдання -->
+
+                <section class="content-section">
+
+                    <div class="section-heading">
+
+                        <div>
+                            <p class="eyebrow">NEXT ACTION</p>
+                            <h2>Твій фокус</h2>
+                        </div>
+
+                        <button
+                            class="text-button"
+                            data-page="tasks"
+                        >
+                            Усі завдання →
+                        </button>
+
+                    </div>
+
+                    <div
+                        class="task-list"
+                        id="homeTaskList"
+                    ></div>
+
+                </section>
+
+            </section>
+
+
+            <!-- =================================
+                 TASKS PAGE
+            ================================== -->
+
+            <section class="page" id="page-tasks">
+
+                <div class="page-heading">
+
+                    <p class="eyebrow">TAKE ACTION</p>
+
+                    <h1>
+                        Завдання<span class="accent">.</span>
+                    </h1>
+
+                    <p class="muted-text">
+                        Перетворюй цілі на конкретні дії.
+                    </p>
+
+                </div>
+
+
+                <div class="tasks-toolbar">
+
+                    <div class="task-filters">
+
+                        <button
+                            class="filter-button active"
+                            data-status="all"
+                        >
+                            Усі
+                        </button>
+
+                        <button
+                            class="filter-button"
+                            data-status="active"
+                        >
+                            Активні
+                        </button>
+
+                        <button
+                            class="filter-button"
+                            data-status="completed"
+                        >
+                            Виконані
+                        </button>
+
+                    </div>
+
+
+                    <button
+                        class="primary-button"
+                        id="addTaskButton"
+                    >
+                        + Додати
+                    </button>
+
+                </div>
+
+
+                <div class="category-filter">
+
+                    <label for="categoryFilter">
+                        КАТЕГОРІЯ
+                    </label>
+
+                    <select id="categoryFilter">
+
+                        <option value="all">
+                            Усі категорії
+                        </option>
+
+                        <option value="Навчання">
+                            Навчання
+                        </option>
+
+                        <option value="Фінанси">
+                            Фінанси
+                        </option>
+
+                        <option value="Дисципліна">
+                            Дисципліна
+                        </option>
+
+                        <option value="Особистий розвиток">
+                            Особистий розвиток
+                        </option>
+
+                        <option value="Інше">
+                            Інше
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <div
+                    class="task-list"
+                    id="taskList"
+                ></div>
+
+            </section>
+
+
+            <!-- =================================
+                 ACHIEVEMENTS PAGE
+            ================================== -->
+
+            <section class="page" id="page-achievements">
+
+                <div class="page-heading">
+
+                    <p class="eyebrow">YOUR MILESTONES</p>
+
+                    <h1>
+                        Досягнення<span class="accent">.</span>
+                    </h1>
+
+                    <p class="muted-text">
+                        Відкривай нагороди за свої результати.
+                    </p>
+
+                </div>
+
+
+                <article class="achievement-overview">
+
+                    <div class="achievement-count">
+
+                        <strong id="unlockedAchievements">
+                            0 / 5
+                        </strong>
+
+                        <span>ВІДКРИТО</span>
+
+                    </div>
+
+                    <div class="progress-bar">
+                        <div
+                            class="progress-fill"
+                            id="achievementProgress"
+                        ></div>
+                    </div>
+
+                </article>
+
+
+                <div
+                    class="achievement-list"
+                    id="achievementList"
+                ></div>
+
+            </section>
+
+
+            <!-- =================================
+                 PROFILE PAGE
+            ================================== -->
+
+            <section class="page" id="page-profile">
+
+                <div class="page-heading">
+
+                    <p class="eyebrow">YOUR IDENTITY</p>
+
+                    <h1>
+                        Профіль<span class="accent">.</span>
+                    </h1>
+
+                    <p class="muted-text">
+                        Твій особистий простір.
+                    </p>
+
+                </div>
+
+
+                <article class="user-profile-card">
+
+                    <img
+                        src="images/avatar.png"
+                        alt="Аватар користувача"
+                        class="profile-avatar"
+                        id="profileAvatar"
+                    >
+
+                    <div class="user-profile-info">
+
+                        <h2 id="profileName">
+                            Гравець
+                        </h2>
+
+                        <p class="muted-text">
+                            Рівень <span id="profileLevel">1</span>
+                            ·
+                            <span id="profileXP">0</span> XP
+                        </p>
+
+                        <span class="muted-text">
+                            З нами з
+                            <span id="joinDate">—</span>
+                        </span>
+
+                    </div>
+
+                </article>
+
+
+                <section class="content-section">
+
+                    <div class="section-heading">
+
+                        <div>
+                            <p class="eyebrow">PERSONALIZATION</p>
+                            <h2>Налаштування</h2>
+                        </div>
+
+                    </div>
+
+
+                    <div class="settings-list">
+
+                        <button
+                            class="setting-item"
+                            id="changeNameButton"
+                        >
+                            <span>
+                                <strong>Змінити ім'я</strong>
+                                <small>Ім'я твого профілю</small>
+                            </span>
+
+                            <span class="setting-arrow">→</span>
+                        </button>
+
+
+                        <label class="setting-item upload-setting">
+
+                            <span>
+                                <strong>Змінити аватар</strong>
+                                <small>Завантажити власне зображення</small>
+                            </span>
+
+                            <span class="setting-arrow">＋</span>
+
+                            <input
+                                type="file"
+                                id="avatarInput"
+                                accept="image/*"
+                                hidden
+                            >
+
+                        </label>
+
+
+                        <button
+                            class="setting-item"
+                            id="openStatisticsButton"
+                        >
+                            <span>
+                                <strong>Статистика</strong>
+                                <small>Детальний аналіз прогресу</small>
+                            </span>
+
+                            <span class="setting-arrow">→</span>
+                        </button>
+
+
+                        <button
+                            class="setting-item"
+                            id="aboutButton"
+                        >
+                            <span>
+                                <strong>Про застосунок</strong>
+                                <small>Інформація про LEVEL UP</small>
+                            </span>
+
+                            <span class="setting-arrow">ⓘ</span>
+                        </button>
+
+
+                        <button
+                            class="setting-item danger-setting"
+                            id="resetProgressButton"
+                        >
+                            <span>
+                                <strong>Скинути прогрес</strong>
+                                <small>Видалити збережені результати</small>
+                            </span>
+
+                            <span class="setting-arrow">↻</span>
+                        </button>
+
+                    </div>
+
+                </section>
+
+            </section>
+
+
+            <!-- =================================
+                 STATISTICS PAGE
+            ================================== -->
+
+            <section class="page" id="page-statistics">
+
+                <div class="page-heading">
+
+                    <p class="eyebrow">PERFORMANCE REPORT</p>
+
+                    <h1>
+                        Статистика<span class="accent">.</span>
+                    </h1>
+
+                    <p class="muted-text">
+                        Аналізуй свій шлях та результати.
+                    </p>
+
+                </div>
+
+
+                <div class="statistics-grid">
+
+                    <article class="stat-card">
+                        <span class="stat-icon">✦</span>
+                        <strong id="statisticsXP">0</strong>
+                        <span>Загальний XP</span>
+                    </article>
+
+                    <article class="stat-card">
+                        <span class="stat-icon">✓</span>
+                        <strong id="statisticsTasks">0</strong>
+                        <span>Виконано завдань</span>
+                    </article>
+
+                    <article class="stat-card">
+                        <span class="stat-icon">⬆</span>
+                        <strong id="statisticsLevel">1</strong>
+                        <span>Поточний рівень</span>
+                    </article>
+
+                    <article class="stat-card">
+                        <span class="stat-icon">🔥</span>
+                        <strong id="longestStreak">0</strong>
+                        <span>Найдовша серія</span>
+                    </article>
+
+                    <article class="stat-card">
+                        <span class="stat-icon">◆</span>
+                        <strong id="statisticsAchievements">0</strong>
+                        <span>Досягнення</span>
+                    </article>
+
+                </div>
+
+
+                <article class="activity-card">
+
+                    <div class="section-heading">
+
+                        <div>
+                            <p class="eyebrow">LAST 7 DAYS</p>
+                            <h2>Активність</h2>
+                        </div>
+
+                    </div>
+
+                    <div
+                        class="activity-chart"
+                        id="activityChart"
+                    ></div>
+
+                    <div class="chart-legend">
+                        <span></span>
+                        Виконані завдання
+                    </div>
+
+                </article>
+
+            </section>
+
+        </main>
+
+
+        <!-- =====================================
+             BOTTOM NAVIGATION
+        ====================================== -->
+
+        <nav class="bottom-navigation">
+
+            <button
+                class="nav-button active"
+                data-page="home"
+            >
+                <span class="nav-icon">⌂</span>
+                <span>Головна</span>
+            </button>
+
+
+            <button
+                class="nav-button"
+                data-page="tasks"
+            >
+                <span class="nav-icon">☷</span>
+                <span>Завдання</span>
+            </button>
+
+
+            <button
+                class="nav-button"
+                data-page="achievements"
+            >
+                <span class="nav-icon">◇</span>
+                <span>Нагороди</span>
+            </button>
+
+
+            <button
+                class="nav-button"
+                data-page="profile"
+            >
+                <span class="nav-icon">◉</span>
+                <span>Профіль</span>
+            </button>
+
+        </nav>
+
+    </div>
+
+
+    <!-- =========================================
+         TASK MODAL
+    ========================================== -->
+
+    <div
+        class="modal-overlay"
+        id="taskModal"
+        aria-hidden="true"
+    >
+
+        <section
+            class="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="taskModalTitle"
+        >
+
+            <div class="modal-header">
+
+                <div>
+                    <p class="eyebrow">CREATE YOUR ACTION</p>
+
+                    <h2 id="taskModalTitle">
+                        Нове завдання
+                    </h2>
+                </div>
+
+                <button
+                    class="modal-close"
+                    data-close-modal="taskModal"
+                    aria-label="Закрити"
+                >
+                    ×
+                </button>
+
+            </div>
+
+
+            <form id="taskForm">
+
+                <input
+                    type="hidden"
+                    id="taskId"
+                >
+
+
+                <label class="form-field">
+                    Назва завдання
+
+                    <input
+                        type="text"
+                        id="taskTitle"
+                        maxlength="70"
+                        placeholder="Наприклад, прочитати 10 сторінок"
+                        required
+                    >
+                </label>
+
+
+                <label class="form-field">
+                    Опис
+
+                    <textarea
+                        id="taskDescription"
+                        maxlength="180"
+                        rows="3"
+                        placeholder="Додай короткий опис..."
+                    ></textarea>
+                </label>
+
+
+                <div class="form-row">
+
+                    <label class="form-field">
+                        Категорія
+
+                        <select id="taskCategory">
+
+                            <option>Навчання</option>
+                            <option>Фінанси</option>
+                            <option>Дисципліна</option>
+                            <option>Особистий розвиток</option>
+                            <option>Інше</option>
+
+                        </select>
+                    </label>
+
+
+                    <label class="form-field">
+                        Нагорода XP
+
+                        <input
+                            type="number"
+                            id="taskReward"
+                            min="1"
+                            max="500"
+                            value="20"
+                            required
+                        >
+                    </label>
+
+                </div>
+
+
+                <div class="modal-actions">
+
+                    <button
+                        type="button"
+                        class="secondary-button"
+                        data-close-modal="taskModal"
+                    >
+                        Скасувати
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="primary-button"
+                    >
+                        Зберегти
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+    </div>
+
+
+    <!-- =========================================
+         UNIVERSAL MESSAGE MODAL
+    ========================================== -->
+
+    <div
+        class="modal-overlay"
+        id="messageModal"
+        aria-hidden="true"
+    >
+
+        <section
+            class="modal message-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="messageModalTitle"
+        >
+
+            <div class="modal-header">
+
+                <h2 id="messageModalTitle">
+                    Повідомлення
+                </h2>
+
+                <button
+                    class="modal-close"
+                    data-close-modal="messageModal"
+                    aria-label="Закрити"
+                >
+                    ×
+                </button>
+
+            </div>
+
+
+            <p
+                class="modal-message"
+                id="messageModalText"
+            ></p>
+
+
+            <div class="modal-actions">
+
+                <button
+                    class="primary-button"
+                    data-close-modal="messageModal"
+                >
+                    Зрозуміло
+                </button>
+
+            </div>
+
+        </section>
+
+    </div>
+
+
+    <!-- Повідомлення про XP, рівні та досягнення -->
+
+    <div
+        class="toast-container"
+        id="toastContainer"
+        aria-live="polite"
+    ></div>
+
+
+    <!-- JavaScript -->
+    <script src="script.js"></script>
+
+</body>
+</html>
