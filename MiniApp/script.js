@@ -1905,7 +1905,48 @@ function renderApplication() {
 
 
 /* =====================================================
-   21. INITIALIZATION
+   21. DAILY MOTIVATION
+===================================================== */
+
+// Фрази для картки мотивації у стилі LEVEL UP.
+const MOTIVATION_PHRASES = [
+    "Кожен виконаний крок наближає тебе до великої мети!",
+    "Дисципліна важливіша за мотивацію. Продовжуй!",
+    "Твій сьогоднішній прогрес — фундамент завтрашнього успіху.",
+    "Не порівнюй себе з іншими. Змагайся із собою вчорашнім.",
+    "Навіть маленький крок — це краще, ніж стояти на місці.",
+    "Твій наступний рівень починається з дії просто зараз.",
+    "Помилки — це досвід. Використовуй його, щоб стати сильнішим.",
+    "Послідовність перемагає ідеальний план, який так і не почали."
+];
+
+// Лічильник натискань діє лише протягом поточного сеансу сторінки.
+let clickCount = 0;
+
+function initializeMotivationCard() {
+    const button = getElement("motivationButton");
+    const message = getElement("motivationText");
+    const timestamp = getElement("motivationTimestamp");
+    const counter = getElement("motivationClickCount");
+
+    if (!button || !message || !timestamp || !counter) {
+        return;
+    }
+
+    button.addEventListener("click", function () {
+        const randomIndex = Math.floor(Math.random() * MOTIVATION_PHRASES.length);
+
+        message.textContent = MOTIVATION_PHRASES[randomIndex];
+        timestamp.textContent = "Оновлено о " + new Date().toLocaleTimeString();
+
+        clickCount += 1;
+        counter.textContent = clickCount;
+    });
+}
+
+
+/* =====================================================
+   22. INITIALIZATION
 ===================================================== */
 
 function initializeApplication() {
@@ -1918,6 +1959,9 @@ function initializeApplication() {
 
         // 3. Налаштовуємо навігацію.
         initializeNavigation();
+
+        // 3.1. Підключаємо інтерактивну картку мотивації.
+        initializeMotivationCard();
 
         // 4. Налаштовуємо модальні вікна.
         initializeModals();
