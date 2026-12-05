@@ -1,8 +1,21 @@
 
+import os
 import random
-import telebot
 
-from config import BOT_TOKEN
+import telebot
+from telebot import types
+
+import config
+
+BOT_TOKEN = config.BOT_TOKEN
+
+# Адреса мініпрограми (Telegram Web App). Має бути HTTPS-посиланням на
+# опубліковану папку MiniApp. Береться з config.py (WEBAPP_URL) або зі
+# змінної середовища WEBAPP_URL.
+WEBAPP_URL = (getattr(config, "WEBAPP_URL", "") or os.getenv("WEBAPP_URL", "")).strip()
+
+# Напис на кнопці, яка відкриває мініпрограму
+WEBAPP_BUTTON_TEXT = "🚀 Відкрити LEVEL UP"
 
 bot = telebot.TeleBot(BOT_TOKEN)
 
@@ -65,8 +78,43 @@ HELP_TEXT = (
     "/start - познайомитися з провідником\n"
     "/help - показати цю довідку\n"
     "/quest - отримати нове завдання\n"
-    "/inventory - переглянути спорядження"
+    "/inventory - переглянути спорядження\n"
+    "/app - відкрити мініпрограму LEVEL UP"
 )
+
+
+def webapp_inline_keyboard():
+    """Інлайн-кнопка, що відкриває мініпрограму всередині Telegram."""
+    if not WEBAPP_URL:
+        return None
+
+    keyboard = types.InlineKeyboardMarkup()
+    keyboard.add(
+        types.InlineKeyboardButton(
+            text=WEBAPP_BUTTON_TEXT,
+            web_app=types.WebAppInfo(url=WEBAPP_URL),
+        )
+    )
+    return keyboard
+
+
+def setup_menu_button():
+    """Ставить кнопку «Меню» біля поля вводу, яка відкриває мініпрограму."""
+    if not WEBAPP_URL:
+        print("⚠️ WEBAPP_URL не задано — кнопка мініпрограми вимкнена.")
+        return
+
+    try:
+        bot.set_chat_menu_button(
+            menu_button=types.MenuButtonWebApp(
+                type="web_app",
+                text="LEVEL UP",
+                web_app=types.WebAppInfo(url=WEBAPP_URL),
+            )
+        )
+        print(f"Кнопку меню мініпрограми встановлено: {WEBAPP_URL}")
+    except Exception as error:
+        print(f"Не вдалося встановити кнопку меню: {error}")
 
 
 # Команда старту
@@ -81,7 +129,30 @@ def handle_start(message):
         "Напиши /help, щоб побачити доступні команди."
     )
 
-    bot.send_message(message.chat.id, text)
+    bot.send_message(
+        message.chat.id,
+        text,
+        reply_markup=webapp_inline_keyboard()
+    )
+
+
+# Команда відкриття мініпрограми
+@bot.message_handler(commands=["app"])
+def handle_app(message):
+    keyboard = webapp_inline_keyboard()
+
+    if keyboard is None:
+        bot.send_message(
+            message.chat.id,
+            "🛠️ Мініпрограма ще не підключена. Спробуй трохи пізніше!"
+        )
+        return
+
+    bot.send_message(
+        message.chat.id,
+        "✨ Натисни кнопку нижче, щоб відкрити LEVEL UP прямо в Telegram:",
+        reply_markup=keyboard
+    )
 
 
 # Команда допомоги
@@ -266,6 +337,7 @@ def handle_any_message(message):
 # Запуск бота
 if __name__ == "__main__":
     bot.delete_webhook(drop_pending_updates=True)
+    setup_menu_button()
 
     print("Бот успішно запущений і слухає повідомлення...")
 
