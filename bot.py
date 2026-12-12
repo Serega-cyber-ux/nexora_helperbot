@@ -146,17 +146,18 @@ def handle_start(message):
         "Напиши /help, щоб побачити доступні команди."
     )
 
+    # Кнопка під полем вводу: лише через неї Mini App може надсилати дані в чат.
     bot.send_message(
         message.chat.id,
         text,
-        reply_markup=webapp_inline_keyboard()
+        reply_markup=webapp_reply_keyboard()
     )
 
 
 # Команда відкриття мініпрограми
 @bot.message_handler(commands=["app"])
 def handle_app(message):
-    keyboard = webapp_inline_keyboard()
+    keyboard = webapp_reply_keyboard()
 
     if keyboard is None:
         bot.send_message(
@@ -165,17 +166,14 @@ def handle_app(message):
         )
         return
 
+    # Лише Mini App, відкритий кнопкою під полем вводу, може надсилати
+    # квести й спорядження в чат (tg.sendData).
     bot.send_message(
         message.chat.id,
-        "✨ Натисни кнопку нижче, щоб відкрити LEVEL UP прямо в Telegram:",
+        "✨ Натисни кнопку «🚀 Відкрити LEVEL UP» під полем вводу.\n\n"
+        "🎯 Саме через неї квести та спорядження із застосунку "
+        "потрапляють у цей чат.",
         reply_markup=keyboard
-    )
-
-    bot.send_message(
-        message.chat.id,
-        "🎯 Щоб надсилати квести з LEVEL UP у чат, відкривай застосунок "
-        "кнопкою під полем вводу.",
-        reply_markup=webapp_reply_keyboard()
     )
 
 
