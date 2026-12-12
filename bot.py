@@ -116,20 +116,25 @@ def webapp_reply_keyboard():
 
 
 def setup_menu_button():
-    """Ставить кнопку «Меню» біля поля вводу, яка відкриває мініпрограму."""
-    if not WEBAPP_URL:
-        print("⚠️ WEBAPP_URL не задано — кнопка мініпрограми вимкнена.")
-        return
+    """Повертає зліва від поля вводу звичайне «Меню» зі списком команд.
 
+    Mini App відкривається лише кнопкою під полем вводу (reply-клавіатура),
+    бо тільки так tg.sendData() доставляє квести й спорядження в чат.
+    """
     try:
+        bot.set_my_commands([
+            types.BotCommand("start", "Познайомитися з провідником"),
+            types.BotCommand("app", "Відкрити LEVEL UP"),
+            types.BotCommand("quest", "Отримати нове завдання"),
+            types.BotCommand("inventory", "Переглянути спорядження"),
+            types.BotCommand("riddle", "Загадка провідника"),
+            types.BotCommand("dice", "Кубик долі"),
+            types.BotCommand("help", "Довідка"),
+        ])
         bot.set_chat_menu_button(
-            menu_button=types.MenuButtonWebApp(
-                type="web_app",
-                text="LEVEL UP",
-                web_app=types.WebAppInfo(url=WEBAPP_URL),
-            )
+            menu_button=types.MenuButtonCommands(type="commands")
         )
-        print(f"Кнопку меню мініпрограми встановлено: {WEBAPP_URL}")
+        print("Кнопку «Меню» встановлено: список команд.")
     except Exception as error:
         print(f"Не вдалося встановити кнопку меню: {error}")
 
