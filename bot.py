@@ -13,7 +13,7 @@ BOT_TOKEN = config.BOT_TOKEN
 # Адреса мініпрограми (Telegram Web App). Має бути HTTPS-посиланням на
 # опубліковану папку MiniApp. Береться з config.py (WEBAPP_URL) або зі
 # змінної середовища WEBAPP_URL.
-WEBAPP_URL = (getattr(config, "WEBAPP_URL", "https://serega-cyber-ux.github.io/nexora_helperbot/MiniApp/index.html") or os.getenv("WEBAPP_URL", "")).strip()
+WEBAPP_URL = "https://serega-cyber-ux.github.io/nexora_helperbot/MiniApp/index.html"
 
 # Напис на кнопці, яка відкриває мініпрограму
 WEBAPP_BUTTON_TEXT = "🚀 Відкрити LEVEL UP"
