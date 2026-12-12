@@ -2077,3 +2077,34 @@ h3 {
     .quest-card-footer { align-items: flex-start; flex-direction: column; }
     .quest-card-footer .primary-button { width: 100%; }
 }
+
+
+/* =====================================================
+   BACKPACK (INVENTORY)
+===================================================== */
+
+.inventory-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    list-style: none;
+}
+
+.inventory-list[hidden] {
+    display: none;
+}
+
+.inventory-list li {
+    padding: 7px 11px;
+    background: rgba(227, 38, 54, 0.10);
+    border: 1px solid var(--border-accent);
+    border-radius: 999px;
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 700;
+    animation: questReveal 0.35s ease both;
+}
+
+.inventory-list li:nth-child(2) { animation-delay: 0.08s; }
+.inventory-list li:nth-child(3) { animation-delay: 0.16s; }

@@ -1961,8 +1961,26 @@ const QUEST_TASKS = [
     "Ляж спати до 23:00 — відновлення теж частина прогресу."
 ];
 
+// Спорядження для наплічника у стилі LEVEL UP.
+const INVENTORY_POOL = [
+    "📓 Блокнот цілей",
+    "💧 Пляшка води",
+    "🎧 Навушники фокусу",
+    "⏱️ Таймер Pomodoro",
+    "📚 Книга дня",
+    "👟 Кросівки для пробіжки",
+    "🧘 Килимок для медитації",
+    "💰 Скарбничка мрії"
+];
+
 // Поточний обраний квест.
 let currentTask = null;
+
+// Поточний вміст наплічника.
+let currentInventory = [];
+
+// Що саме надіслати, коли користувач натисне MainButton.
+let mainButtonPayload = null;
 
 // Фірмові кольори кнопки Telegram під дизайн LEVEL UP.
 const MAIN_BUTTON_STYLE = {
@@ -1985,14 +2003,63 @@ function pickRandomQuest() {
     return options[Math.floor(Math.random() * options.length)];
 }
 
-function sendQuestToChat() {
+function pickRandomItems(count) {
+    const pool = INVENTORY_POOL.slice();
+
+    // Перемішування Фішера–Єйтса.
+    for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const temp = pool[i];
+        pool[i] = pool[j];
+        pool[j] = temp;
+    }
+
+    return pool.slice(0, count);
+}
+
+// Перезапускає анімацію та підсвічує активну картку.
+function activateCard(card) {
+    card.classList.remove("is-active");
+    void card.offsetWidth;
+    card.classList.add("is-active");
+}
+
+// Налаштовує системну кнопку Telegram під конкретну дію.
+function showMainButton(text, payload) {
     const tg = getTelegramApp();
 
-    if (!tg || !currentTask) {
+    mainButtonPayload = payload;
+
+    if (!tg) {
         return;
     }
 
-    tg.sendData(JSON.stringify({ type: "quest", task: currentTask }));
+    tg.MainButton.setParams(MAIN_BUTTON_STYLE);
+    tg.MainButton.setText(text);
+    tg.MainButton.show();
+
+    if (tg.HapticFeedback) {
+        tg.HapticFeedback.impactOccurred("light");
+    }
+}
+
+function handleMainButtonClick() {
+    const tg = getTelegramApp();
+
+    if (!tg || !mainButtonPayload) {
+        return;
+    }
+
+    tg.sendData(JSON.stringify(mainButtonPayload));
+}
+
+function initializeMainButton() {
+    const tg = getTelegramApp();
+
+    if (tg) {
+        // Обробник кліку системної кнопки реєструємо один раз.
+        tg.MainButton.onClick(handleMainButtonClick);
+    }
 }
 
 function initializeQuestCard() {
@@ -2000,17 +2067,9 @@ function initializeQuestCard() {
     const card = getElement("questCard");
     const label = getElement("questLabel");
     const text = getElement("questText");
-    const hint = getElement("questHint");
 
     if (!button || !card || !label || !text) {
         return;
-    }
-
-    const tg = getTelegramApp();
-
-    if (tg) {
-        // Обробник кліку системної кнопки реєструємо один раз.
-        tg.MainButton.onClick(sendQuestToChat);
     }
 
     button.addEventListener("click", function () {
@@ -2020,26 +2079,47 @@ function initializeQuestCard() {
         label.textContent = "ACTIVE QUEST";
         button.textContent = "🔄 Інший квест";
 
-        // Перезапускаємо анімацію появи тексту.
-        card.classList.remove("is-active");
-        void card.offsetWidth;
-        card.classList.add("is-active");
+        activateCard(card);
 
-        if (tg) {
-            tg.MainButton.setParams(MAIN_BUTTON_STYLE);
-            tg.MainButton.setText("Надіслати завдання в чат 🚀");
-            tg.MainButton.show();
+        showMainButton(
+            "Надіслати завдання в чат 🚀",
+            { type: "quest", task: currentTask }
+        );
+    });
+}
 
-            if (tg.HapticFeedback) {
-                tg.HapticFeedback.impactOccurred("light");
-            }
+function initializeInventoryCard() {
+    const button = getElement("inventory-button");
+    const card = getElement("inventoryCard");
+    const label = getElement("inventoryLabel");
+    const text = getElement("inventoryText");
+    const list = getElement("inventoryList");
 
-            if (hint) {
-                hint.textContent = "Натисни червону кнопку внизу, щоб надіслати квест";
-            }
-        } else if (hint) {
-            hint.textContent = "Надсилання в чат доступне лише всередині Telegram";
-        }
+    if (!button || !card || !label || !text || !list) {
+        return;
+    }
+
+    button.addEventListener("click", function () {
+        currentInventory = pickRandomItems(3);
+
+        label.textContent = "BACKPACK READY";
+        text.textContent = "Сьогодні з тобою:";
+        button.textContent = "🔄 Перепакувати";
+
+        list.innerHTML = "";
+        currentInventory.forEach(function (item) {
+            const li = document.createElement("li");
+            li.textContent = item;
+            list.appendChild(li);
+        });
+        list.hidden = false;
+
+        activateCard(card);
+
+        showMainButton(
+            "Надіслати спорядження в чат 🎒",
+            { type: "inventory", items: currentInventory }
+        );
     });
 }
 
@@ -2062,8 +2142,10 @@ function initializeApplication() {
         // 3.1. Підключаємо інтерактивну картку мотивації.
         initializeMotivationCard();
 
-        // 3.2. Підключаємо «Квест дня» та MainButton Telegram.
+        // 3.2. Підключаємо MainButton Telegram, «Квест дня» та «Наплічник».
+        initializeMainButton();
         initializeQuestCard();
+        initializeInventoryCard();
 
         // 4. Налаштовуємо модальні вікна.
         initializeModals();
