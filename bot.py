@@ -1,4 +1,4 @@
-
+import json
 import os
 import random
 
@@ -9,6 +9,42 @@ import config
 
 BOT_TOKEN = config.BOT_TOKEN
 
+bot = telebot.TeleBot(BOT_TOKEN)
+
+USERS_DATA_FILE = "users_data.json"
+
+
+def load_users_data(filename=USERS_DATA_FILE):
+    try:
+        with open(filename, "r", encoding="utf-8") as file:
+            return json.load(file)
+    except FileNotFoundError:
+        return {}
+
+
+def save_users_data(users_data):
+    with open(USERS_DATA_FILE, "w", encoding="utf-8") as file:
+        json.dump(users_data, file, ensure_ascii=False, indent=2)
+
+
+users_data = load_users_data()
+
+
+def get_or_create_user(users_data, message):
+    user_id = str(message.from_user.id)
+
+    if user_id not in users_data:
+        users_data[user_id] = {
+            "first_name": message.from_user.first_name or "мандрівнику",
+            "state": "idle",
+            "completed_quests": 0,
+            "current_quest": None,
+            "inventory": [],
+        }
+
+    return users_data[user_id]
+
+
 # Адреса мініпрограми (Telegram Web App). Має бути HTTPS-посиланням на
 # опубліковану папку MiniApp. Береться з config.py (WEBAPP_URL) або зі
 # змінної середовища WEBAPP_URL.
@@ -16,8 +52,6 @@ WEBAPP_URL = (getattr(config, "WEBAPP_URL", "") or os.getenv("WEBAPP_URL", "")).
 
 # Напис на кнопці, яка відкриває мініпрограму
 WEBAPP_BUTTON_TEXT = "🚀 Відкрити LEVEL UP"
-
-bot = telebot.TeleBot(BOT_TOKEN)
 
 # Відповіді на різні емоції
 MOOD_REPLIES = {
@@ -37,8 +71,8 @@ EASTER_EGG_REPLY = (
     "провідник Нексори чекав саме тебе."
 )
 
-# Звичайні відповіді
-DEFAULT_REPLIES = [
+# Звичайні відповіді провідника
+GUIDE_REPLIES = [
     "{name}, стежка кличе далі. Тримай ліхтар вище!",
     "{name}, вітер з гір шепоче старі імена.",
     "{name}, довірся інстинкту: правильна дорога завжди трохи страшніша.",
@@ -78,6 +112,7 @@ HELP_TEXT = (
     "/start - познайомитися з провідником\n"
     "/help - показати цю довідку\n"
     "/quest - отримати нове завдання\n"
+    "/progress - переглянути прогрес і наплічник\n"
     "/inventory - переглянути спорядження\n"
     "/app - відкрити мініпрограму LEVEL UP"
 )
@@ -98,6 +133,22 @@ def webapp_inline_keyboard():
     return keyboard
 
 
+def webapp_reply_keyboard():
+    """Кнопка під полем вводу. Лише Mini App, відкритий через неї,
+    може надсилати дані боту через tg.sendData()."""
+    if not WEBAPP_URL:
+        return None
+
+    keyboard = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    keyboard.add(
+        types.KeyboardButton(
+            text=WEBAPP_BUTTON_TEXT,
+            web_app=types.WebAppInfo(url=WEBAPP_URL),
+        )
+    )
+    return keyboard
+
+
 def setup_menu_button():
     """Повертає зліва від поля вводу звичайне «Меню» зі списком команд.
 
@@ -109,6 +160,7 @@ def setup_menu_button():
             types.BotCommand("start", "Познайомитися з провідником"),
             types.BotCommand("app", "Відкрити LEVEL UP"),
             types.BotCommand("quest", "Отримати нове завдання"),
+            types.BotCommand("progress", "Переглянути прогрес і наплічник"),
             types.BotCommand("inventory", "Переглянути спорядження"),
             types.BotCommand("riddle", "Загадка провідника"),
             types.BotCommand("dice", "Кубик долі"),
@@ -125,14 +177,25 @@ def setup_menu_button():
 # Команда старту
 @bot.message_handler(commands=["start"])
 def handle_start(message):
-    user_name = message.from_user.first_name or "мандрівнику"
+    record = get_or_create_user(users_data, message)
+    user_name = record["first_name"]
 
-    text = (
-        f"Вітаю у світі пригод, {user_name}! 🗺️\n\n"
-        "Я твій провідник у світі Нексори.\n"
-        "Допоможу тобі досліджувати світ і знаходити пригоди!\n\n"
-        "Напиши /help, щоб побачити доступні команди."
-    )
+    if record["completed_quests"] > 0 or record["inventory"]:
+        text = (
+            f"З поверненням, {user_name}! 🗺️\n\n"
+            f"📊 Твоя статистика:\n"
+            f"• Виконано квестів: {record['completed_quests']}\n"
+            f"• Предметів в інвентарі: {len(record['inventory'])}"
+        )
+    else:
+        text = (
+            f"Вітаю у світі пригод, {user_name}! 🗺️\n\n"
+            "Я твій провідник у світі Нексори.\n"
+            "Допоможу тобі досліджувати світ і знаходити пригоди!\n\n"
+            "Напиши /help, щоб побачити доступні команди."
+        )
+
+    save_users_data(users_data)
 
     # Кнопка під полем вводу: лише через неї Mini App може надсилати дані в чат.
     bot.send_message(
@@ -174,11 +237,17 @@ def handle_help(message):
 # Команда отримання завдання
 @bot.message_handler(commands=["quest"])
 def handle_quest(message):
+    record = get_or_create_user(users_data, message)
     quest = random.choice(QUEST_TASKS)
+
+    record["current_quest"] = quest
+    record["state"] = "waiting_for_report"
+    save_users_data(users_data)
 
     bot.send_message(
         message.chat.id,
-        f"⚔️ Твоє нове завдання:\n\n{quest}"
+        f"⚔️ Твоє нове завдання:\n\n{quest}\n\n"
+        "Виконай квест і надішли мені звіт одним повідомленням!"
     )
 
 
@@ -313,29 +382,84 @@ def handle_gift(message):
 
 
 
+# Прийом даних із Mini App (tg.sendData)
+@bot.message_handler(content_types=["web_app_data"])
+def handle_web_app_data(message):
+    try:
+        payload = json.loads(message.web_app_data.data)
+    except (ValueError, TypeError):
+        payload = {}
+
+    record = get_or_create_user(users_data, message)
+
+    if payload.get("type") == "quest":
+        task = payload.get("task", "")
+        record["completed_quests"] += 1
+        record["current_quest"] = None
+        record["state"] = "idle"
+        text = (
+            "📱 Вибір із застосунку отримано!\n"
+            f"«{task}» зараховано до виконаних завдань!"
+        )
+    elif payload.get("type") == "inventory":
+        items = payload.get("items", [])
+
+        for item in items:
+            if item not in record["inventory"]:
+                record["inventory"].append(item)
+
+        if record["inventory"]:
+            items_list = "\n".join(f"- {item}" for item in record["inventory"])
+        else:
+            items_list = "поки порожньо"
+
+        text = f"🎒 Твій наплічник оновлено даними з екрана:\n{items_list}"
+    else:
+        text = "Отримано невідомий тип даних із застосунку."
+
+    save_users_data(users_data)
+    bot.send_message(message.chat.id, text)
+
+
+# Команда перегляду прогресу
+@bot.message_handler(commands=["progress"])
+def handle_progress(message):
+    record = get_or_create_user(users_data, message)
+
+    if record["inventory"]:
+        items_str = "\n".join(f"- {item}" for item in record["inventory"])
+    else:
+        items_str = "поки порожньо"
+
+    text = (
+        f"📊 Прогрес мандрівника {record['first_name']}:\n"
+        f"🏆 Виконано квестів: {record['completed_quests']}\n"
+        f"🎒 Наплічник:\n{items_str}"
+    )
+
+    save_users_data(users_data)
+    bot.send_message(message.chat.id, text)
+
+
 # Загальний обробник повідомлень
 @bot.message_handler(func=lambda message: True)
 def handle_any_message(message):
+    record = get_or_create_user(users_data, message)
 
-    text = (message.text or "").lower()
+    if record["state"] == "waiting_for_report" and record["current_quest"]:
+        record["completed_quests"] += 1
+        record["current_quest"] = None
+        record["state"] = "idle"
+        save_users_data(users_data)
 
-    if SECRET_WORD in text:
-        reply = EASTER_EGG_REPLY
+        reply = (
+            f"✅ Звіт прийнято, {record['first_name']}!\n\n"
+            f"Квест виконано. Загалом зараховано квестів: "
+            f"{record['completed_quests']}"
+        )
     else:
-        reply = None
-
-        for mood, mood_reply in MOOD_REPLIES.items():
-            if mood in text:
-                reply = mood_reply
-                break
-
-        if reply is None:
-            name = "мандрівнику"
-
-            if message.from_user and message.from_user.first_name:
-                name = message.from_user.first_name
-
-            reply = random.choice(DEFAULT_REPLIES).format(name=name)
+        name = record["first_name"]
+        reply = random.choice(GUIDE_REPLIES).format(name=name)
 
     print(f"Повідомлення від {message.chat.id}: {reply}")
     bot.send_message(message.chat.id, reply)
@@ -352,4 +476,3 @@ if __name__ == "__main__":
     print("Бот успішно запущений і слухає повідомлення...")
 
     bot.infinity_polling()
-
