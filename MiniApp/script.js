@@ -1833,6 +1833,49 @@ function initializeTaskEvents() {
    19. TELEGRAM WEB APP INTEGRATION
 ===================================================== */
 
+// Читає кольори з tg.themeParams і встановлює змінні CSS.
+// Акцентний червоний LEVEL UP залишається незмінним в обох темах.
+function applyTelegramTheme(tg) {
+    if (!tg?.themeParams) {
+        return;
+    }
+
+    const theme = tg.themeParams;
+    const root = document.documentElement;
+    const isLight = tg.colorScheme === "light";
+
+    // Фірмові кольори сайту — запасний варіант, якщо Telegram їх не передав.
+    const bgColor = theme.bg_color || (isLight ? "#FFFFFF" : "#080808");
+    const textColor = theme.text_color || (isLight ? "#111111" : "#FFFFFF");
+
+    root.style.setProperty("--bg-color", bgColor);
+    root.style.setProperty("--text-color", textColor);
+
+    if (theme.hint_color) {
+        root.style.setProperty("--text-secondary", theme.hint_color);
+    } else {
+        root.style.removeProperty("--text-secondary");
+    }
+
+    if (theme.secondary_bg_color) {
+        root.style.setProperty("--bg-secondary", theme.secondary_bg_color);
+    } else {
+        root.style.removeProperty("--bg-secondary");
+    }
+
+    // Світлі поверхні, рамки й тіні вмикаються класом (див. style.css).
+    root.classList.toggle("theme-light", isLight);
+
+    // Шапка й фон самого вікна Telegram у тон сторінки.
+    tg.setHeaderColor(bgColor);
+    tg.setBackgroundColor(bgColor);
+
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+        themeMeta.setAttribute("content", bgColor);
+    }
+}
+
 function initializeTelegram() {
     if (!window.Telegram || !window.Telegram.WebApp) {
         console.info(
@@ -1867,10 +1910,12 @@ function initializeTelegram() {
             updateProfile();
         }
 
-        // Встановлюємо кольори Telegram WebApp.
-        telegram.setHeaderColor("#080808");
+        // Підлаштовуємо кольори під тему Telegram і стежимо за її зміною.
+        applyTelegramTheme(telegram);
 
-        telegram.setBackgroundColor("#080808");
+        telegram.onEvent("themeChanged", function () {
+            applyTelegramTheme(telegram);
+        });
 
         console.info("Telegram WebApp ініціалізовано.");
 
@@ -1946,6 +1991,200 @@ function initializeMotivationCard() {
 
 
 /* =====================================================
+   21.1. DAILY QUEST + TELEGRAM MAINBUTTON
+===================================================== */
+
+// Квести у стилі LEVEL UP — короткі виклики на саморозвиток.
+const QUEST_TASKS = [
+    "Прочитай 10 сторінок корисної книги без телефону поруч.",
+    "Зроби 30 хвилин глибокої роботи без жодних сповіщень.",
+    "Запиши 3 цілі на завтра та одну головну на тиждень.",
+    "Сьогодні жодних солодощів і фастфуду. Тримай дисципліну!",
+    "Відклади 10% від сьогоднішніх витрат на свою мету.",
+    "Пройди 7000 кроків і провітри голову.",
+    "Вивчи 10 нових слів іноземною мовою.",
+    "Ляж спати до 23:00 — відновлення теж частина прогресу."
+];
+
+// Спорядження для наплічника у стилі LEVEL UP.
+const INVENTORY_POOL = [
+    "📓 Блокнот цілей",
+    "💧 Пляшка води",
+    "🎧 Навушники фокусу",
+    "⏱️ Таймер Pomodoro",
+    "📚 Книга дня",
+    "👟 Кросівки для пробіжки",
+    "🧘 Килимок для медитації",
+    "💰 Скарбничка мрії"
+];
+
+// Поточний обраний квест.
+let currentTask = null;
+
+// Поточний вміст наплічника.
+let currentInventory = [];
+
+// Що саме надіслати, коли користувач натисне MainButton.
+let mainButtonPayload = null;
+
+// Фірмові кольори кнопки Telegram під дизайн LEVEL UP.
+const MAIN_BUTTON_STYLE = {
+    color: "#E32636",
+    text_color: "#FFFFFF"
+};
+
+function getTelegramApp() {
+    return window.Telegram && window.Telegram.WebApp
+        ? window.Telegram.WebApp
+        : null;
+}
+
+function pickRandomQuest() {
+    // Не даємо випасти тому самому квесту двічі поспіль.
+    const options = QUEST_TASKS.filter(function (task) {
+        return task !== currentTask;
+    });
+
+    return options[Math.floor(Math.random() * options.length)];
+}
+
+function pickRandomItems(count) {
+    const pool = INVENTORY_POOL.slice();
+
+    // Перемішування Фішера–Єйтса.
+    for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const temp = pool[i];
+        pool[i] = pool[j];
+        pool[j] = temp;
+    }
+
+    return pool.slice(0, count);
+}
+
+// Перезапускає анімацію та підсвічує активну картку.
+function activateCard(card) {
+    card.classList.remove("is-active");
+    void card.offsetWidth;
+    card.classList.add("is-active");
+}
+
+// Показує підказку лише під карткою, чию дію зараз виконає MainButton.
+function showSendHint(hintId) {
+    ["questSendHint", "inventorySendHint"].forEach(function (id) {
+        const hint = getElement(id);
+
+        if (hint) {
+            hint.hidden = id !== hintId;
+        }
+    });
+}
+
+// Налаштовує системну кнопку Telegram під конкретну дію.
+function showMainButton(text, payload, hintId) {
+    const tg = getTelegramApp();
+
+    mainButtonPayload = payload;
+
+    if (!tg) {
+        return;
+    }
+
+    showSendHint(hintId);
+
+    tg.MainButton.setParams(MAIN_BUTTON_STYLE);
+    tg.MainButton.setText(text);
+    tg.MainButton.show();
+
+    if (tg.HapticFeedback) {
+        tg.HapticFeedback.impactOccurred("light");
+    }
+}
+
+function handleMainButtonClick() {
+    const tg = getTelegramApp();
+
+    if (!tg || !mainButtonPayload) {
+        return;
+    }
+
+    tg.sendData(JSON.stringify(mainButtonPayload));
+}
+
+function initializeMainButton() {
+    const tg = getTelegramApp();
+
+    if (tg) {
+        // Обробник кліку системної кнопки реєструємо один раз.
+        tg.MainButton.onClick(handleMainButtonClick);
+    }
+}
+
+function initializeQuestCard() {
+    const button = getElement("quest-button");
+    const card = getElement("questCard");
+    const label = getElement("questLabel");
+    const text = getElement("questText");
+
+    if (!button || !card || !label || !text) {
+        return;
+    }
+
+    button.addEventListener("click", function () {
+        currentTask = pickRandomQuest();
+
+        text.textContent = currentTask;
+        label.textContent = "ACTIVE QUEST";
+        button.textContent = "🔄 Інший квест";
+
+        activateCard(card);
+
+        showMainButton(
+            "Надіслати завдання в чат 🚀",
+            { type: "quest", task: currentTask },
+            "questSendHint"
+        );
+    });
+}
+
+function initializeInventoryCard() {
+    const button = getElement("inventory-button");
+    const card = getElement("inventoryCard");
+    const label = getElement("inventoryLabel");
+    const text = getElement("inventoryText");
+    const list = getElement("inventoryList");
+
+    if (!button || !card || !label || !text || !list) {
+        return;
+    }
+
+    button.addEventListener("click", function () {
+        currentInventory = pickRandomItems(3);
+
+        label.textContent = "BACKPACK READY";
+        text.textContent = "Сьогодні з тобою:";
+        button.textContent = "🔄 Перепакувати";
+
+        list.innerHTML = "";
+        currentInventory.forEach(function (item) {
+            const li = document.createElement("li");
+            li.textContent = item;
+            list.appendChild(li);
+        });
+        list.hidden = false;
+
+        activateCard(card);
+
+        showMainButton(
+            "Надіслати спорядження в чат 🎒",
+            { type: "inventory", items: currentInventory },
+            "inventorySendHint"
+        );
+    });
+}
+
+
+/* =====================================================
    22. INITIALIZATION
 ===================================================== */
 
@@ -1962,6 +2201,11 @@ function initializeApplication() {
 
         // 3.1. Підключаємо інтерактивну картку мотивації.
         initializeMotivationCard();
+
+        // 3.2. Підключаємо MainButton Telegram, «Квест дня» та «Наплічник».
+        initializeMainButton();
+        initializeQuestCard();
+        initializeInventoryCard();
 
         // 4. Налаштовуємо модальні вікна.
         initializeModals();
