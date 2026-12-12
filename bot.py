@@ -342,6 +342,18 @@ def handle_web_app_data(message):
             f"Твій квест:\n«{task}»\n\n"
             f"Гарної подорожі, мандрівнику!"
         )
+    elif payload.get("type") == "inventory":
+        items = payload.get("items", [])
+
+        if items:
+            items_text = "• " + "\n• ".join(str(item) for item in items)
+            text = (
+                f"🎒 Провідник перевірив твій наплічник!\n\n"
+                f"Сьогодні з тобою:\n{items_text}\n\n"
+                f"З таким спорядженням новий рівень вже близько! ⚡"
+            )
+        else:
+            text = "🎒 Твій наплічник порожній. Зазирни в нього в Mini App!"
     else:
         text = "Отримано невідомі дані з веб-додатка."
 
