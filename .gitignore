@@ -1,3 +1,4 @@
 config.py
 
-pycache/
+__pycache__/
+*.pyc
