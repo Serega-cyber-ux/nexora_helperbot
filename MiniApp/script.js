@@ -2069,8 +2069,19 @@ function activateCard(card) {
     card.classList.add("is-active");
 }
 
+// Показує підказку лише під карткою, чию дію зараз виконає MainButton.
+function showSendHint(hintId) {
+    ["questSendHint", "inventorySendHint"].forEach(function (id) {
+        const hint = getElement(id);
+
+        if (hint) {
+            hint.hidden = id !== hintId;
+        }
+    });
+}
+
 // Налаштовує системну кнопку Telegram під конкретну дію.
-function showMainButton(text, payload) {
+function showMainButton(text, payload, hintId) {
     const tg = getTelegramApp();
 
     mainButtonPayload = payload;
@@ -2078,6 +2089,8 @@ function showMainButton(text, payload) {
     if (!tg) {
         return;
     }
+
+    showSendHint(hintId);
 
     tg.MainButton.setParams(MAIN_BUTTON_STYLE);
     tg.MainButton.setText(text);
@@ -2128,7 +2141,8 @@ function initializeQuestCard() {
 
         showMainButton(
             "Надіслати завдання в чат 🚀",
-            { type: "quest", task: currentTask }
+            { type: "quest", task: currentTask },
+            "questSendHint"
         );
     });
 }
@@ -2163,7 +2177,8 @@ function initializeInventoryCard() {
 
         showMainButton(
             "Надіслати спорядження в чат 🎒",
-            { type: "inventory", items: currentInventory }
+            { type: "inventory", items: currentInventory },
+            "inventorySendHint"
         );
     });
 }

@@ -2083,10 +2083,6 @@ h3 {
     margin-top: 18px;
 }
 
-.quest-hint {
-    color: var(--text-secondary);
-    font-size: 10px;
-}
 
 @media (max-width: 600px) {
     .quest-card { padding: 16px; }
@@ -2168,4 +2164,22 @@ h3 {
             transparent 45%
         ),
         var(--bg-primary);
+}
+
+
+/* Підказка перед відправкою: sendData одразу закриває Mini App */
+.send-hint {
+    margin-top: 10px;
+    padding: 10px 13px;
+    background: rgba(227, 38, 54, 0.08);
+    border: 1px dashed var(--border-accent);
+    border-radius: var(--radius-small);
+    color: var(--text-secondary);
+    font-size: 11px;
+    line-height: 1.5;
+    animation: questReveal 0.35s ease;
+}
+
+.send-hint[hidden] {
+    display: none;
 }
