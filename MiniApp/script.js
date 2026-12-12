@@ -2101,10 +2101,32 @@ function showMainButton(text, payload, hintId) {
     }
 }
 
+// tg.sendData працює лише тоді, коли Mini App відкрито кнопкою під полем
+// вводу (reply-клавіатура). Якщо його відкрито інлайн-кнопкою або кнопкою
+// «Меню», Telegram передає query_id, а sendData мовчки ігнорується.
+function canSendDataToChat(tg) {
+    return !(tg.initDataUnsafe && tg.initDataUnsafe.query_id);
+}
+
 function handleMainButtonClick() {
     const tg = getTelegramApp();
 
     if (!tg || !mainButtonPayload) {
+        return;
+    }
+
+    if (!canSendDataToChat(tg)) {
+        const hint =
+            "Щоб надіслати це в чат, закрий застосунок і відкрий його " +
+            "кнопкою «🚀 Відкрити LEVEL UP» під полем вводу.\n\n" +
+            "Немає кнопки? Надішли боту /app.";
+
+        if (tg.showAlert) {
+            tg.showAlert(hint);
+        } else {
+            alert(hint);
+        }
+
         return;
     }
 
