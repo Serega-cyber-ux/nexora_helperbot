@@ -1977,3 +1977,103 @@ h3 {
     .motivation-card-footer { align-items: flex-start; flex-direction: column; }
     .motivation-card-footer .primary-button { width: 100%; }
 }
+
+
+/* =====================================================
+   DAILY QUEST
+===================================================== */
+
+.quest-card {
+    position: relative;
+    overflow: hidden;
+    padding: 20px;
+    background:
+        radial-gradient(
+            circle at 100% 0%,
+            rgba(227, 38, 54, 0.14),
+            transparent 55%
+        ),
+        var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-medium);
+    transition: var(--transition);
+}
+
+.quest-card.is-active {
+    border-color: var(--border-accent);
+    border-left-color: var(--accent);
+    box-shadow: var(--shadow-red);
+}
+
+.quest-card-content {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+}
+
+.quest-icon {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(227, 38, 54, 0.12);
+    border-radius: 11px;
+    font-size: 19px;
+}
+
+.quest-message {
+    min-width: 0;
+}
+
+.quest-label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--text-muted);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+}
+
+.quest-card.is-active .quest-label {
+    color: var(--accent);
+}
+
+.quest-message p {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.6;
+}
+
+.quest-card.is-active .quest-message p {
+    animation: questReveal 0.35s ease;
+}
+
+@keyframes questReveal {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.quest-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.quest-hint {
+    color: var(--text-secondary);
+    font-size: 10px;
+}
+
+@media (max-width: 600px) {
+    .quest-card { padding: 16px; }
+    .quest-card-footer { align-items: flex-start; flex-direction: column; }
+    .quest-card-footer .primary-button { width: 100%; }
+}

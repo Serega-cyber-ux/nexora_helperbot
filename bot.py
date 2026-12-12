@@ -1,4 +1,5 @@
 
+import json
 import os
 import random
 
@@ -98,6 +99,22 @@ def webapp_inline_keyboard():
     return keyboard
 
 
+def webapp_reply_keyboard():
+    """Кнопка під полем вводу. Лише Mini App, відкритий через неї,
+    може надсилати дані боту через tg.sendData()."""
+    if not WEBAPP_URL:
+        return None
+
+    keyboard = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    keyboard.add(
+        types.KeyboardButton(
+            text=WEBAPP_BUTTON_TEXT,
+            web_app=types.WebAppInfo(url=WEBAPP_URL),
+        )
+    )
+    return keyboard
+
+
 def setup_menu_button():
     """Ставить кнопку «Меню» біля поля вводу, яка відкриває мініпрограму."""
     if not WEBAPP_URL:
@@ -152,6 +169,13 @@ def handle_app(message):
         message.chat.id,
         "✨ Натисни кнопку нижче, щоб відкрити LEVEL UP прямо в Telegram:",
         reply_markup=keyboard
+    )
+
+    bot.send_message(
+        message.chat.id,
+        "🎯 Щоб надсилати квести з LEVEL UP у чат, відкривай застосунок "
+        "кнопкою під полем вводу.",
+        reply_markup=webapp_reply_keyboard()
     )
 
 
@@ -301,6 +325,27 @@ def handle_gift(message):
 
 
 
+
+
+# Прийом даних із Mini App (tg.sendData)
+@bot.message_handler(content_types=["web_app_data"])
+def handle_web_app_data(message):
+    try:
+        payload = json.loads(message.web_app_data.data)
+    except (ValueError, TypeError):
+        payload = {}
+
+    if payload.get("type") == "quest":
+        task = payload.get("task", "")
+        text = (
+            f"🎯 Провідник отримав твоє завдання з Mini App!\n\n"
+            f"Твій квест:\n«{task}»\n\n"
+            f"Гарної подорожі, мандрівнику!"
+        )
+    else:
+        text = "Отримано невідомі дані з веб-додатка."
+
+    bot.send_message(message.chat.id, text)
 
 
 # Загальний обробник повідомлень

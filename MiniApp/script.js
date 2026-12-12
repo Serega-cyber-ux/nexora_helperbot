@@ -1946,6 +1946,105 @@ function initializeMotivationCard() {
 
 
 /* =====================================================
+   21.1. DAILY QUEST + TELEGRAM MAINBUTTON
+===================================================== */
+
+// Квести у стилі LEVEL UP — короткі виклики на саморозвиток.
+const QUEST_TASKS = [
+    "Прочитай 10 сторінок корисної книги без телефону поруч.",
+    "Зроби 30 хвилин глибокої роботи без жодних сповіщень.",
+    "Запиши 3 цілі на завтра та одну головну на тиждень.",
+    "Сьогодні жодних солодощів і фастфуду. Тримай дисципліну!",
+    "Відклади 10% від сьогоднішніх витрат на свою мету.",
+    "Пройди 7000 кроків і провітри голову.",
+    "Вивчи 10 нових слів іноземною мовою.",
+    "Ляж спати до 23:00 — відновлення теж частина прогресу."
+];
+
+// Поточний обраний квест.
+let currentTask = null;
+
+// Фірмові кольори кнопки Telegram під дизайн LEVEL UP.
+const MAIN_BUTTON_STYLE = {
+    color: "#E32636",
+    text_color: "#FFFFFF"
+};
+
+function getTelegramApp() {
+    return window.Telegram && window.Telegram.WebApp
+        ? window.Telegram.WebApp
+        : null;
+}
+
+function pickRandomQuest() {
+    // Не даємо випасти тому самому квесту двічі поспіль.
+    const options = QUEST_TASKS.filter(function (task) {
+        return task !== currentTask;
+    });
+
+    return options[Math.floor(Math.random() * options.length)];
+}
+
+function sendQuestToChat() {
+    const tg = getTelegramApp();
+
+    if (!tg || !currentTask) {
+        return;
+    }
+
+    tg.sendData(JSON.stringify({ type: "quest", task: currentTask }));
+}
+
+function initializeQuestCard() {
+    const button = getElement("quest-button");
+    const card = getElement("questCard");
+    const label = getElement("questLabel");
+    const text = getElement("questText");
+    const hint = getElement("questHint");
+
+    if (!button || !card || !label || !text) {
+        return;
+    }
+
+    const tg = getTelegramApp();
+
+    if (tg) {
+        // Обробник кліку системної кнопки реєструємо один раз.
+        tg.MainButton.onClick(sendQuestToChat);
+    }
+
+    button.addEventListener("click", function () {
+        currentTask = pickRandomQuest();
+
+        text.textContent = currentTask;
+        label.textContent = "ACTIVE QUEST";
+        button.textContent = "🔄 Інший квест";
+
+        // Перезапускаємо анімацію появи тексту.
+        card.classList.remove("is-active");
+        void card.offsetWidth;
+        card.classList.add("is-active");
+
+        if (tg) {
+            tg.MainButton.setParams(MAIN_BUTTON_STYLE);
+            tg.MainButton.setText("Надіслати завдання в чат 🚀");
+            tg.MainButton.show();
+
+            if (tg.HapticFeedback) {
+                tg.HapticFeedback.impactOccurred("light");
+            }
+
+            if (hint) {
+                hint.textContent = "Натисни червону кнопку внизу, щоб надіслати квест";
+            }
+        } else if (hint) {
+            hint.textContent = "Надсилання в чат доступне лише всередині Telegram";
+        }
+    });
+}
+
+
+/* =====================================================
    22. INITIALIZATION
 ===================================================== */
 
@@ -1962,6 +2061,9 @@ function initializeApplication() {
 
         // 3.1. Підключаємо інтерактивну картку мотивації.
         initializeMotivationCard();
+
+        // 3.2. Підключаємо «Квест дня» та MainButton Telegram.
+        initializeQuestCard();
 
         // 4. Налаштовуємо модальні вікна.
         initializeModals();
