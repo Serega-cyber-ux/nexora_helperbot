@@ -1833,6 +1833,49 @@ function initializeTaskEvents() {
    19. TELEGRAM WEB APP INTEGRATION
 ===================================================== */
 
+// Читає кольори з tg.themeParams і встановлює змінні CSS.
+// Акцентний червоний LEVEL UP залишається незмінним в обох темах.
+function applyTelegramTheme(tg) {
+    if (!tg?.themeParams) {
+        return;
+    }
+
+    const theme = tg.themeParams;
+    const root = document.documentElement;
+    const isLight = tg.colorScheme === "light";
+
+    // Фірмові кольори сайту — запасний варіант, якщо Telegram їх не передав.
+    const bgColor = theme.bg_color || (isLight ? "#FFFFFF" : "#080808");
+    const textColor = theme.text_color || (isLight ? "#111111" : "#FFFFFF");
+
+    root.style.setProperty("--bg-color", bgColor);
+    root.style.setProperty("--text-color", textColor);
+
+    if (theme.hint_color) {
+        root.style.setProperty("--text-secondary", theme.hint_color);
+    } else {
+        root.style.removeProperty("--text-secondary");
+    }
+
+    if (theme.secondary_bg_color) {
+        root.style.setProperty("--bg-secondary", theme.secondary_bg_color);
+    } else {
+        root.style.removeProperty("--bg-secondary");
+    }
+
+    // Світлі поверхні, рамки й тіні вмикаються класом (див. style.css).
+    root.classList.toggle("theme-light", isLight);
+
+    // Шапка й фон самого вікна Telegram у тон сторінки.
+    tg.setHeaderColor(bgColor);
+    tg.setBackgroundColor(bgColor);
+
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+        themeMeta.setAttribute("content", bgColor);
+    }
+}
+
 function initializeTelegram() {
     if (!window.Telegram || !window.Telegram.WebApp) {
         console.info(
@@ -1867,10 +1910,12 @@ function initializeTelegram() {
             updateProfile();
         }
 
-        // Встановлюємо кольори Telegram WebApp.
-        telegram.setHeaderColor("#080808");
+        // Підлаштовуємо кольори під тему Telegram і стежимо за її зміною.
+        applyTelegramTheme(telegram);
 
-        telegram.setBackgroundColor("#080808");
+        telegram.onEvent("themeChanged", function () {
+            applyTelegramTheme(telegram);
+        });
 
         console.info("Telegram WebApp ініціалізовано.");
 
