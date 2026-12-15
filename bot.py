@@ -12,6 +12,7 @@ BOT_TOKEN = config.BOT_TOKEN
 bot = telebot.TeleBot(BOT_TOKEN)
 
 USERS_DATA_FILE = "users_data.json"
+riddle_attempts = {}
 
 
 def load_users_data(filename=USERS_DATA_FILE):
@@ -29,6 +30,9 @@ def save_users_data(users_data):
 
 users_data = load_users_data()
 
+if not os.path.exists(USERS_DATA_FILE):
+    save_users_data(users_data)
+
 
 def get_or_create_user(users_data, message):
     user_id = str(message.from_user.id)
@@ -40,7 +44,15 @@ def get_or_create_user(users_data, message):
             "completed_quests": 0,
             "current_quest": None,
             "inventory": [],
+            "solved_riddles": 0,
+            "current_riddle": None,
         }
+    else:
+        record = users_data[user_id]
+        record.setdefault("solved_riddles", 0)
+        record.setdefault("current_riddle", None)
+        record.setdefault("inventory", [])
+        record.setdefault("current_quest", None)
 
     return users_data[user_id]
 
@@ -97,14 +109,29 @@ INVENTORY_POOL = [
     "Чарівний ліхтар",
     "Амулет захисту"
 ]
-# Загадки про мандри та пригоди
+
+
+def get_guide_title(completed_quests):
+    if completed_quests <= 1:
+        return "Новачок квесту"
+    if completed_quests <= 4:
+        return "Досвідчений мандрівник"
+    return "Легенда серед провідників"
+
+
 RIDDLES = [
-    "Без ніг, а мандрує, без крил, а летить. "
-    "Шлях мандрівнику здалеку велить. Що це? (Відповідь: вітер)",
-    "Удень мовчить, уночі горить, "
-    "мандрівнику дорогу освітить. Що це? (Відповідь: ліхтар)",
-    "Її розгортають, щоб шлях відшукати, "
-    "міста й океани на ній можна впізнати. Що це? (Відповідь: карта)",
+    {
+        "question": "Не має ніг, а йде; не має рота, а каже, коли час рушати в дорогу. Що це?",
+        "answer": "годинник",
+    },
+    {
+        "question": "Чим глибше в землю заходиш, тим вище я росту. Хто я?",
+        "answer": "яма",
+    },
+    {
+        "question": "Що можна побачити із заплющеними очима?",
+        "answer": "сон",
+    },
 ]
 # Довідка
 HELP_TEXT = (
@@ -112,6 +139,7 @@ HELP_TEXT = (
     "/start - познайомитися з провідником\n"
     "/help - показати цю довідку\n"
     "/quest - отримати нове завдання\n"
+    "/riddle - отримати загадку провідника\n"
     "/progress - переглянути прогрес і наплічник\n"
     "/inventory - переглянути спорядження\n"
     "/app - відкрити мініпрограму LEVEL UP"
@@ -185,6 +213,7 @@ def handle_start(message):
             f"З поверненням, {user_name}! 🗺️\n\n"
             f"📊 Твоя статистика:\n"
             f"• Виконано квестів: {record['completed_quests']}\n"
+            f"• Розгадано загадок: {record['solved_riddles']}\n"
             f"• Предметів в інвентарі: {len(record['inventory'])}"
         )
     else:
@@ -269,36 +298,19 @@ def handle_inventory(message):
 # Команда «Загадка провідника»
 @bot.message_handler(commands=["riddle"])
 def handle_riddle(message):
-    # Список загадок із окремими відповідями
-    RIDDLES = [
-        {
-            "question": "Удень мовчить, уночі горить, мандрівнику дорогу освітить. Що це?",
-            "answer": "Ліхтар"
-        },
-        {
-            "question": "Без ніг, а мандрує, без крил, а летить. Що це?",
-            "answer": "Вітер"
-        },
-        {
-            "question": "Її розгортають, щоб шлях відшукати, міста й океани на ній можна впізнати. Що це?",
-            "answer": "Карта"
-        }
-    ]
-
-    # Випадково обираємо загадку
+    record = get_or_create_user(users_data, message)
+    user_id = str(message.from_user.id)
     riddle = random.choice(RIDDLES)
 
-    # Формуємо повідомлення зі прихованою відповіддю
-    text = (
-        f"🧩 <b>Загадка провідника:</b>\n\n"
-        f"{riddle['question']}\n\n"
-        f"💡 Відповідь: <tg-spoiler>{riddle['answer']}</tg-spoiler>"
-    )
+    riddle_attempts[user_id] = 0
+    record["current_riddle"] = riddle
+    record["state"] = "waiting_for_riddle_answer"
+    save_users_data(users_data)
 
     bot.send_message(
         message.chat.id,
-        text,
-        parse_mode="HTML"
+        f"🧩 <b>Загадка провідника:</b>\n\n{riddle['question']}",
+        parse_mode="HTML",
     )
 
 # Команда «Кубик долі»
@@ -394,12 +406,12 @@ def handle_web_app_data(message):
 
     if payload.get("type") == "quest":
         task = payload.get("task", "")
-        record["completed_quests"] += 1
-        record["current_quest"] = None
-        record["state"] = "idle"
+        record["current_quest"] = task
+        record["state"] = "waiting_for_report"
         text = (
-            "📱 Вибір із застосунку отримано!\n"
-            f"«{task}» зараховано до виконаних завдань!"
+            "📱 Квест із застосунку отримано!\n\n"
+            f"Твоє завдання:\n«{task}»\n\n"
+            "Виконай квест і надішли мені звіт одним повідомленням!"
         )
     elif payload.get("type") == "inventory":
         items = payload.get("items", [])
@@ -433,7 +445,9 @@ def handle_progress(message):
 
     text = (
         f"📊 Прогрес мандрівника {record['first_name']}:\n"
+        f"🏅 Звання: {get_guide_title(record['completed_quests'])}\n"
         f"🏆 Виконано квестів: {record['completed_quests']}\n"
+        f"🧩 Розгадано загадок: {record['solved_riddles']}\n"
         f"🎒 Наплічник:\n{items_str}"
     )
 
@@ -446,7 +460,32 @@ def handle_progress(message):
 def handle_any_message(message):
     record = get_or_create_user(users_data, message)
 
-    if record["state"] == "waiting_for_report" and record["current_quest"]:
+    if (
+        record["state"] == "waiting_for_riddle_answer"
+        and record["current_riddle"]
+    ):
+        riddle = record["current_riddle"]
+        user_id = str(message.from_user.id)
+        answer = (message.text or "").strip().lower()
+        correct_answer = riddle["answer"].strip().lower()
+
+        if answer == correct_answer:
+            riddle_attempts.setdefault(user_id, 0)
+            attempt_number = riddle_attempts[user_id] + 1
+            record["solved_riddles"] += 1
+            record["current_riddle"] = None
+            record["state"] = "idle"
+            riddle_attempts.pop(user_id, None)
+            save_users_data(users_data)
+
+            reply = (
+                f"Вітаю! Ти вгадав загадку з {attempt_number}-ї спроби!\n"
+                f"Загалом розгадано загадок: {record['solved_riddles']}"
+            )
+        else:
+            riddle_attempts[user_id] = riddle_attempts.get(user_id, 0) + 1
+            reply = "Не зовсім так! Спробуй ще раз або подумай уважніше!"
+    elif record["state"] == "waiting_for_report" and record["current_quest"]:
         record["completed_quests"] += 1
         record["current_quest"] = None
         record["state"] = "idle"
